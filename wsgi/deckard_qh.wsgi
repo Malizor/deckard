@@ -156,8 +156,17 @@ def application(environ, start_response):
     else:
         try:
             content = sessions_manager.get_displayable_content()
+
+            # Extract refresh date for template (safe fallback)
+            if "refresh" in content and isinstance(content["refresh"], dict):
+                refresh_date = content["refresh"].get("date", "N/A")
+                refresh_available = content["refresh"].get("available", False)
+            else:
+                refresh_date = "N/A"
+                refresh_available = False
+
             template = jinja_env.get_template("deckard.tpl")
-            res = template.render(content=content)
+            res = template.render(content=content, refresh_date=refresh_date, refresh_available=refresh_available)
         except Exception as e:
             res = "Something went wrong: %s" % e
         start_response("200 OK", [("Content-Type", "text/html; charset=utf-8")])

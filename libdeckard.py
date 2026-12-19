@@ -451,6 +451,22 @@ class SessionsManager:
                      'module2': ['file1.xml', 'path/in/module/file2.ui']}
         }
         """
+
+        # Read timestamp file if it exists
+        try:
+            with open(os.path.join(self.content_root, "timestamp"), "r") as f:
+                timestamp_str = f.read().strip()
+            refresh_date = True
+            # Extract just the date portion (YYYY-MM-DD) from ISO format
+            import re
+            match = re.match(r'(\d{4}-\d{2}-\d{2})', timestamp_str)
+            if match:
+                timestamp_display = match.group(1)
+            else:
+                timestamp_display = "N/A"
+        except FileNotFoundError:
+            refresh_date = False
+            timestamp_display = "N/A"
         content = {"LANGS": {}, "MODULES": {}}
 
         for lang in os.listdir(os.path.join(self.content_root, "LANGS")):
@@ -484,5 +500,11 @@ class SessionsManager:
         # Finally, filter empty modules
         for module in modules_to_ignore:
             del content["MODULES"][module]
+
+        # Add refresh date info to content structure
+        content["refresh"] = {
+            "date": timestamp_display,
+            "available": refresh_date
+        }
 
         return content

@@ -73,5 +73,12 @@
     <p id="get_code"><a title="Deckard on GitHub" href="https://github.com/Malizor/deckard">Get the code!</a></p>
     <p id="url_view"></p>
     <script type="text/javascript" src="resources/deckard.js"></script>
+
+    <!-- Footer with content folder refresh date -->
+    {% if refresh_available %}
+    <footer id="content_refresh_date" class="footer">
+      <p>Data refreshed from Git on {{ refresh_date }}</p>
+    </footer>
+    {% endif %}
   </body>
 </html>
