@@ -25,6 +25,29 @@ var po_picker = document.getElementById('po_file')
 var module_selector = document.getElementById('module_selector');
 var current_ui_selector = document.getElementById('ui_selector_' + module_selector.value);
 
+// The combobox is only a view: the selected UI is always the one of current_ui_selector
+var ui_combobox = document.getElementById('ui_combobox');
+var ui_combobox_list = document.getElementById('ui_combobox_list');
+var ui_combobox_active = -1;  // position of the highlighted item in the list
+
+ui_combobox.addEventListener('click', function() {
+    if (!is_ui_list_open()) {
+        open_ui_list('');
+        ui_combobox.select();  // so that typing replaces the current name
+    }
+});
+ui_combobox.addEventListener('input', function() {
+    open_ui_list(ui_combobox.value);
+});
+ui_combobox.addEventListener('keydown', ui_combobox_keydown);
+ui_combobox.addEventListener('blur', close_ui_list);
+ui_combobox_list.addEventListener('mousedown', function(ev) {
+    ev.preventDefault();  // keep the focus in the text field
+});
+ui_combobox_list.addEventListener('click', function(ev) {
+    choose_ui(ev.target);
+});
+
 var locale_selector = document.getElementById('language_selector');
 var language_count = locale_selector.length;
 
@@ -76,6 +99,7 @@ if (param_ui) {
             break;
         }
     }
+    close_ui_list();  // refresh the displayed name
 }
 
 var param_display = url_params.get('display');
@@ -111,10 +135,108 @@ function get_url_for_this_view() {
 }
 
 function switch_ui_selector() {
-    current_ui_selector.style.display = 'none';
     current_ui_selector = document.getElementById('ui_selector_' + module_selector.value);
-    current_ui_selector.style.display = 'block';
+    close_ui_list();  // refresh the displayed name
     refresh_lang_list();  // if there is any custom PO for this module
+}
+
+function is_ui_list_open() {
+    return ui_combobox.getAttribute('aria-expanded') == 'true';
+}
+
+function open_ui_list(filter) {
+    // List the UIs of the current module that contain every word of the filter
+    var words = filter.toLowerCase().split(/\s+/);
+    var active = 0;
+    ui_combobox_list.textContent = '';
+    for (var i = 0; i < current_ui_selector.length; i++) {
+        var name = current_ui_selector[i].label;
+        if (!words.every(function(word) {return name.toLowerCase().indexOf(word) != -1;})) {
+            continue;
+        }
+        var item = document.createElement('li');
+        item.id = 'ui_combobox_item_' + i;
+        item.setAttribute('role', 'option');
+        item.setAttribute('data-index', i);
+        item.textContent = name;
+        if (i == current_ui_selector.selectedIndex) {
+            active = ui_combobox_list.children.length;
+        }
+        ui_combobox_list.appendChild(item);
+    }
+    var found = ui_combobox_list.children.length > 0;
+    if (!found) {
+        var message = document.createElement('li');
+        message.className = 'no_match';
+        message.setAttribute('role', 'option');
+        message.setAttribute('aria-disabled', 'true');
+        message.textContent = 'No matching UI';
+        ui_combobox_list.appendChild(message);
+    }
+    ui_combobox_list.style.display = 'block';
+    ui_combobox.setAttribute('aria-expanded', 'true');
+    ui_combobox_active = -1;
+    ui_combobox.removeAttribute('aria-activedescendant');
+    if (found) {
+        highlight_ui(active);
+    }
+}
+
+function close_ui_list() {
+    // Close the list and display the name of the selected UI, dropping any unfinished input
+    ui_combobox_list.style.display = 'none';
+    ui_combobox_list.textContent = '';
+    ui_combobox_active = -1;
+    ui_combobox.setAttribute('aria-expanded', 'false');
+    ui_combobox.removeAttribute('aria-activedescendant');
+    ui_combobox.value = current_ui_selector.value;
+}
+
+function highlight_ui(position) {
+    var items = ui_combobox_list.children;
+    if (ui_combobox_active != -1) {
+        items[ui_combobox_active].removeAttribute('aria-selected');
+    }
+    ui_combobox_active = position;
+    var item = items[position];
+    item.setAttribute('aria-selected', 'true');
+    ui_combobox.setAttribute('aria-activedescendant', item.id);
+    // Scroll the list only, scrollIntoView could also move the page
+    if (item.offsetTop < ui_combobox_list.scrollTop) {
+        ui_combobox_list.scrollTop = item.offsetTop;
+    } else if (item.offsetTop + item.offsetHeight > ui_combobox_list.scrollTop + ui_combobox_list.clientHeight) {
+        ui_combobox_list.scrollTop = item.offsetTop + item.offsetHeight - ui_combobox_list.clientHeight;
+    }
+}
+
+function choose_ui(item) {
+    if (item && item.hasAttribute('data-index')) {
+        current_ui_selector.selectedIndex = item.getAttribute('data-index');
+        close_ui_list();
+    }
+}
+
+function ui_combobox_keydown(ev) {
+    if (ev.isComposing) {
+        return;  // this key is for the input method
+    }
+    if (ev.key == 'Enter') {
+        ev.preventDefault();  // do not submit the form
+        if (is_ui_list_open()) {
+            choose_ui(ui_combobox_list.children[ui_combobox_active]);
+        }
+    } else if (ev.key == 'Escape') {
+        close_ui_list();
+    } else if (ev.key == 'ArrowDown' || ev.key == 'ArrowUp') {
+        ev.preventDefault();  // do not move the text cursor
+        if (!is_ui_list_open()) {
+            open_ui_list('');
+        } else if (ui_combobox_active != -1) {
+            var count = ui_combobox_list.children.length;
+            var step = ev.key == 'ArrowDown' ? 1 : count - 1;
+            highlight_ui((ui_combobox_active + step) % count);
+        }
+    }
 }
 
 function refresh_lang_list() {
@@ -175,7 +297,7 @@ function upload_po(remote_file_name) {
     upload_spinner.style.display = 'block';
     upload_button.disabled = true;
     po_picker.disabled = true;
-    current_ui_selector.disabled = true;
+    ui_combobox.disabled = true;
     module_selector.disabled = true;
     locale_selector.disabled = true;
     xml_http_post('#', data, upload_po_return);
@@ -186,7 +308,7 @@ function upload_po_return(req) {
     upload_spinner.style.display = 'none';
     upload_button.disabled = false;
     po_picker.disabled = false;
-    current_ui_selector.disabled = false;
+    ui_combobox.disabled = false;
     module_selector.disabled = false;
     locale_selector.disabled = false;
 

@@ -24,8 +24,15 @@
           </td>
         </tr>
         <tr>
-          <td>Select a UI:</td>
+          <td><label for="ui_combobox">Select a UI:</label></td>
           <td>
+            <div id="ui_combobox_wrapper">
+              <input type="text" id="ui_combobox" placeholder="Type to filter..."
+                     autocomplete="off" autocapitalize="off" spellcheck="false"
+                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ui_combobox_list" />
+              <ul id="ui_combobox_list" role="listbox" aria-label="UI files"></ul>
+            </div>
+            <!-- One hidden selector per module, driven by the combobox above -->
             {% for item in content['MODULES']|dictsort(true) %}
             <select style="display:none;" id="ui_selector_{{ item[0] }}">
               {% for ui in item[1]|sort(case_sensitive=true) %}
