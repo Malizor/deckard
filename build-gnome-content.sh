@@ -353,26 +353,25 @@ cd content_tmp
 
 
 # Get all translatable projects from Damned-Lies
-modules=$(curl --silent https://l10n.gnome.org/api/v1/modules/ | jq -r .[].href)
-for module in $modules; do
-    module=$(curl --silent https://l10n.gnome.org$module)
-    name=$(echo $module | jq -j .name)
-    web_url=$(echo $module | jq -j .vcs_web)
-    ext_platform=$(echo $module | jq -j .ext_platform)
+modules=$(curl --silent https://l10n.gnome.org/api/v1/modules/)
+while IFS=$'\t' read -r name module_href; do
+    if isBlacklisted "$name"; then
+       echo "Ignoring $name, as it is blacklisted."
+       continue
+    fi
+
+    module=$(curl --silent "https://l10n.gnome.org$module_href")
+    web_url=$(jq -r '.vcs_web' <<< "$module")
+    ext_platform=$(jq -r '.ext_platform' <<< "$module")
     clone_url="${web_url%/}"; [[ $web_url != *.git ]] && clone_url="${clone_url}.git"
     # We only want projects translated on Damned-Lies.
     # Others most likely have no use of Deckard anyway.
     if [[ $ext_platform ]]; then
         continue
     fi
-    if isBlacklisted $name; then
-       echo "Ignoring $name, as it is blacklisted."
-       continue
-    fi
-
     # Actually retrieve the module
     get_module $name $clone_url
-done
+done < <(jq -r '.[] | [.name, .href] | @tsv' <<< "$modules")
 
 
 # Remember when this was done
