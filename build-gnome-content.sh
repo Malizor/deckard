@@ -242,7 +242,6 @@ isBlacklisted () {
     return 1
 }
 
-
 # Get a single module
 function get_module {
     module_name=$1
@@ -354,13 +353,41 @@ cd content_tmp
 
 # Get all translatable projects from Damned-Lies
 modules=$(curl --silent https://l10n.gnome.org/api/v1/modules/)
+if jq -e 'type == "array"' >/dev/null 2>&1 <<< "$modules"; then
+    module_entries=$(jq -r '.[] | [.name, .href] | @tsv' <<< "$modules")
+else
+    echo "GNOME module list unavailable; refreshing modules from existing content." >&2
+    module_entries=$(find ../content -mindepth 1 -maxdepth 1 -type d ! -name LANGS -printf '%f\t\n' 2>/dev/null)
+fi
+
 while IFS=$'\t' read -r name module_href; do
+    [[ $name ]] || continue
     if isBlacklisted "$name"; then
        echo "Ignoring $name, as it is blacklisted."
        continue
     fi
 
+    # Existing content gives us module names but not repository URLs. Cached
+    # repositories can still be refreshed without another API request.
+    if [[ -z $module_href ]]; then
+        if [[ -d "../cache/$name/.git" ]]; then
+            get_module "$name" ""
+        else
+            echo "Skipping $name; it is not cached and has no module URL."
+        fi
+        continue
+    fi
+
     module=$(curl --silent "https://l10n.gnome.org$module_href")
+    if ! jq -e '.vcs_web | strings | length > 0' >/dev/null 2>&1 <<< "$module"; then
+        echo "GNOME module details unavailable for $name." >&2
+        if [[ -d "../cache/$name/.git" ]]; then
+            get_module "$name" ""
+        else
+            echo "Skipping $name; it is not cached and has no module URL."
+        fi
+        continue
+    fi
     web_url=$(jq -r '.vcs_web' <<< "$module")
     ext_platform=$(jq -r '.ext_platform' <<< "$module")
     clone_url="${web_url%/}"; [[ $web_url != *.git ]] && clone_url="${clone_url}.git"
@@ -370,8 +397,8 @@ while IFS=$'\t' read -r name module_href; do
         continue
     fi
     # Actually retrieve the module
-    get_module $name $clone_url
-done < <(jq -r '.[] | [.name, .href] | @tsv' <<< "$modules")
+    get_module "$name" "$clone_url"
+done <<< "$module_entries"
 
 
 # Remember when this was done
