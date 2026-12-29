@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <title>Deckard: a Web based Glade Runner</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
@@ -27,11 +27,13 @@
           <td>Select a UI:</td>
           <td>
             {% for item in content['MODULES']|dictsort(true) %}
-            <select style="display:none;" id="ui_selector_{{ item[0] }}">
-              {% for ui in item[1]|sort(case_sensitive=true) %}
-              <option>{{ ui }}</option>
-              {% endfor %}
-            </select>
+            <div style="display:none;" id="ui_selector_container_{{ item[0] }}">
+              <select id="ui_selector_{{ item[0] }}">
+                {% for ui in item[1]|sort(case_sensitive=true) %}
+                <option>{{ ui }}</option>
+                {% endfor %}
+              </select>
+            </div>
             {% endfor %}
           </td>
         </tr>
@@ -72,6 +74,7 @@
     </p>
     <p id="get_code"><a title="Deckard on GitHub" href="https://github.com/Malizor/deckard">Get the code!</a></p>
     <p id="url_view"></p>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/gh/vanilla-ui-kit/components@1/select/select.js"></script>
     <script type="text/javascript" src="resources/deckard.js"></script>
 
     <!-- Footer with content folder refresh date -->

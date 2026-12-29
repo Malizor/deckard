@@ -24,9 +24,11 @@ var upload_spinner = document.getElementById('upload_spinner');
 var po_picker = document.getElementById('po_file')
 var module_selector = document.getElementById('module_selector');
 var current_ui_selector = document.getElementById('ui_selector_' + module_selector.value);
+var current_ui_container = document.getElementById('ui_selector_container_' + module_selector.value);
 
 var locale_selector = document.getElementById('language_selector');
 var language_count = locale_selector.length;
+var language_select = null;
 
 switch_ui_selector(); // initialize the file selector
 
@@ -78,6 +80,25 @@ if (param_ui) {
     }
 }
 
+// Enhance after defaults and URL parameters have set the native selections.
+function scroll_selected_option_into_view() {
+    var combobox = document.querySelector('[role="combobox"][aria-expanded="true"][aria-controls]');
+    var listbox = combobox && document.getElementById(combobox.getAttribute('aria-controls'));
+    var selected_option = listbox && listbox.querySelector('[role="option"][aria-selected="true"]');
+    if (selected_option) {
+        selected_option.scrollIntoView({ block: 'nearest' });
+    }
+}
+
+if (window.Select) {
+    new Select('#module_selector', { searchable: true, onOpen: scroll_selected_option_into_view });
+    language_select = new Select('#language_selector', { searchable: true, onOpen: scroll_selected_option_into_view });
+    var ui_selectors = document.querySelectorAll('select[id^="ui_selector_"]');
+    for (var i = 0; i < ui_selectors.length; i++) {
+        new Select(ui_selectors[i], { searchable: true, onOpen: scroll_selected_option_into_view });
+    }
+}
+
 var param_display = url_params.get('display');
 
 var param_file = url_params.get('file');
@@ -111,9 +132,10 @@ function get_url_for_this_view() {
 }
 
 function switch_ui_selector() {
-    current_ui_selector.style.display = 'none';
+    current_ui_container.style.display = 'none';
     current_ui_selector = document.getElementById('ui_selector_' + module_selector.value);
-    current_ui_selector.style.display = 'block';
+    current_ui_container = document.getElementById('ui_selector_container_' + module_selector.value);
+    current_ui_container.style.display = 'block';
     refresh_lang_list();  // if there is any custom PO for this module
 }
 
@@ -126,6 +148,9 @@ function refresh_lang_list() {
             option.text = stored_po[module_selector.value][i];
             locale_selector.add(option);
         }
+    }
+    if (language_select) {
+        language_select.refresh();
     }
 }
 
@@ -203,6 +228,9 @@ function upload_po_return(req) {
         refresh_lang_list();
         if (stored_po[module_selector.value]) {
             locale_selector.selectedIndex = locale_selector.length - 1;  // focus the last item
+            if (language_select) {
+                language_select.setValue(locale_selector.value);
+            }
         }
 
         keep_alive_loop = setInterval(keep_alive, 2000);
