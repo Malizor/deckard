@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Deckard, a Web based Glade Runner
-# Copyright (C) 2013-2019  Nicolas Delvaux <contact@nicolas-delvaux.org>
+# Copyright (C) 2013-2026  Nicolas Delvaux <contact@nicolas-delvaux.org>
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU Affero General Public License as published by
@@ -340,6 +340,12 @@ if len(gr.windows) == 0:
     fi
 }
 
+# Check if DL_API_TOKEN is set
+if [ -z "$DL_API_TOKEN" ]; then
+    echo "Error: DL_API_TOKEN environment variable is not set." >&2
+    echo "You can generate one by registering on https://l10n.gnome.org/" >&2
+    exit 1
+fi
 
 # The script starts here
 rm -rf content_tmp
@@ -350,9 +356,8 @@ done
 
 cd content_tmp
 
-
 # Get all translatable projects from Damned-Lies
-modules=$(curl --silent -H "Accept: application/json" https://l10n.gnome.org/api/v1/modules/)
+modules=$(curl --silent -H "Accept: application/json" -H "Authorization: Bearer $DL_API_TOKEN" https://l10n.gnome.org/api/v1/modules/)
 if jq -e 'type == "array"' >/dev/null 2>&1 <<< "$modules"; then
     module_entries=$(jq -r '.[] | [.name, .href] | @tsv' <<< "$modules")
 else
@@ -378,7 +383,7 @@ while IFS=$'\t' read -r name module_href; do
         continue
     fi
 
-    module=$(curl --silent -H "Accept: application/json" "https://l10n.gnome.org$module_href")
+    module=$(curl --silent -H "Accept: application/json" -H "Authorization: Bearer $DL_API_TOKEN" "https://l10n.gnome.org$module_href")
     if ! jq -e '.vcs_web | strings | length > 0' >/dev/null 2>&1 <<< "$module"; then
         echo "GNOME module details unavailable for $name." >&2
         if [[ -d "../cache/$name/.git" ]]; then
