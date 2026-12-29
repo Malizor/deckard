@@ -163,7 +163,7 @@ The organization of files in module folders is up to you, but this is where Glad
 automatically generate the content folder from Gnome git.  
 You can run it with Docker:
 ```bash
-docker run -v /opt/deckard/data:/home/deckard/data -ti malizor/deckard:latest bash -c 'cd ~deckard/data && PYTHONPATH=~deckard/deckard-app ~deckard/deckard-app/build-gnome-content.sh > ~deckard/data/build-gnome-content.log'
+docker run -v /opt/deckard/data:/home/deckard/data -ti malizor/deckard:latest bash -c 'cd ~deckard/data && PYTHONPATH=~deckard/deckard-app DL_API_TOKEN=<AUTH_TOKEN_FROM_https://l10n.gnome.org> ~deckard/deckard-app/build-gnome-content.sh > ~deckard/data/build-gnome-content.log'
 ```
 A Cron job can be used to ensure it remains up-to-date.  
 You may want to reuse or to adapt this script for your particular project.
