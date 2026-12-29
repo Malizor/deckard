@@ -352,7 +352,7 @@ cd content_tmp
 
 
 # Get all translatable projects from Damned-Lies
-modules=$(curl --silent https://l10n.gnome.org/api/v1/modules/)
+modules=$(curl --silent -H "Accept: application/json" https://l10n.gnome.org/api/v1/modules/)
 if jq -e 'type == "array"' >/dev/null 2>&1 <<< "$modules"; then
     module_entries=$(jq -r '.[] | [.name, .href] | @tsv' <<< "$modules")
 else
@@ -378,7 +378,7 @@ while IFS=$'\t' read -r name module_href; do
         continue
     fi
 
-    module=$(curl --silent "https://l10n.gnome.org$module_href")
+    module=$(curl --silent -H "Accept: application/json" "https://l10n.gnome.org$module_href")
     if ! jq -e '.vcs_web | strings | length > 0' >/dev/null 2>&1 <<< "$module"; then
         echo "GNOME module details unavailable for $name." >&2
         if [[ -d "../cache/$name/.git" ]]; then
